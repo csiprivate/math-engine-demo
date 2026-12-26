@@ -1,0 +1,145 @@
+diff --git a/src/vulkan/adapter.rs b/src/vulkan/adapter.rs
+index d4b2b88fd..196b682c5 100644
+--- a/src/vulkan/adapter.rs
++++ b/src/vulkan/adapter.rs
+@@ -3280,6 +3280,8 @@ impl super::Adapter {
+             #[cfg(windows)]
+             dxgi_interop: wgpu_sync::OnceCell::new(),
+         });
++        // Engine V3: for `super::memory_budget`.
++        super::device::remember(&shared);
+ 
+         let relay_semaphores = super::RelaySemaphores::new(&shared)?;
+ 
+diff --git a/src/vulkan/device.rs b/src/vulkan/device.rs
+index 0db84ec7c..c9f0c9daa 100644
+--- a/src/vulkan/device.rs
++++ b/src/vulkan/device.rs
+@@ -299,6 +299,70 @@ impl MemoryProperties {
+     }
+ }
+ 
++/// Engine V3: the device opened last, for [`memory_budget`].
++static LAST: std::sync::Mutex<Option<alloc::sync::Weak<super::DeviceShared>>> =
++    std::sync::Mutex::new(None);
++
++/// Engine V3: remembers the device without keeping it alive.
++pub(super) fn remember(shared: &Arc<super::DeviceShared>) {
++    *LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::downgrade(shared));
++}
++
++/// Engine V3: bytes this process uses and may use on the largest device-local heap, as
++/// reported by `VK_EXT_memory_budget` for the device opened last. `None` without a device
++/// or without the extension.
++pub fn memory_budget() -> Option<[u64; 2]> {
++    let last = LAST.lock().unwrap_or_else(|e| e.into_inner()).clone();
++    let properties = last?.upgrade()?.get_memory_properties()?;
++    let (i, _) = properties
++        .heaps()
++        .iter()
++        .enumerate()
++        .filter(|(_, h)| h.flags.contains(vk::MemoryHeapFlags::DEVICE_LOCAL))
++        .max_by_key(|(_, h)| h.size)?;
++    Some([properties.heap_usage()[i], properties.heap_budget()[i]])
++}
++
++impl super::DeviceShared {
++    /// Engine V3: moved here from [`super::Device`], without its `unwrap`.
++    fn get_memory_properties(&self) -> Option<MemoryProperties> {
++        if !self
++            .enabled_extensions
++            .contains(&ext::memory_budget::NAME)
++        {
++            return None;
++        }
++
++        let get_physical_device_properties = self
++            .instance
++            .get_physical_device_properties
++            .as_ref()?;
++
++        let mut budget = vk::PhysicalDeviceMemoryBudgetPropertiesEXT::default();
++        let mut props = vk::PhysicalDeviceMemoryProperties2::default().push_next(&mut budget);
++
++        unsafe {
++            get_physical_device_properties
++                .get_physical_device_memory_properties2(self.physical_device, &mut props);
++        }
++
++        let vk::PhysicalDeviceMemoryProperties2 {
++            memory_properties, ..
++        } = props;
++
++        let mut heap_budget = ArrayVec::from(budget.heap_budget);
++        let mut heap_usage = ArrayVec::from(budget.heap_usage);
++        heap_budget.truncate(memory_properties.memory_heap_count as usize);
++        heap_usage.truncate(memory_properties.memory_heap_count as usize);
++
++        Some(MemoryProperties {
++            base: memory_properties,
++            heap_budget,
++            heap_usage,
++        })
++    }
++}
++
+ impl super::Device {
+     /// # Safety
+     ///
+@@ -921,43 +985,7 @@ impl super::Device {
+     }
+ 
+     fn get_memory_properties(&self) -> Option<MemoryProperties> {
+-        if !self
+-            .shared
+-            .enabled_extensions
+-            .contains(&ext::memory_budget::NAME)
+-        {
+-            return None;
+-        }
+-
+-        let get_physical_device_properties = self
+-            .shared
+-            .instance
+-            .get_physical_device_properties
+-            .as_ref()
+-            .unwrap();
+-
+-        let mut budget = vk::PhysicalDeviceMemoryBudgetPropertiesEXT::default();
+-        let mut props = vk::PhysicalDeviceMemoryProperties2::default().push_next(&mut budget);
+-
+-        unsafe {
+-            get_physical_device_properties
+-                .get_physical_device_memory_properties2(self.shared.physical_device, &mut props);
+-        }
+-
+-        let vk::PhysicalDeviceMemoryProperties2 {
+-            memory_properties, ..
+-        } = props;
+-
+-        let mut heap_budget = ArrayVec::from(budget.heap_budget);
+-        let mut heap_usage = ArrayVec::from(budget.heap_usage);
+-        heap_budget.truncate(memory_properties.memory_heap_count as usize);
+-        heap_usage.truncate(memory_properties.memory_heap_count as usize);
+-
+-        Some(MemoryProperties {
+-            base: memory_properties,
+-            heap_budget,
+-            heap_usage,
+-        })
++        self.shared.get_memory_properties()
+     }
+ 
+     /// Predict whether a proposed allocation will result in an OOM condition.
+diff --git a/src/vulkan/mod.rs b/src/vulkan/mod.rs
+index 7e582680b..095a1c8c7 100644
+--- a/src/vulkan/mod.rs
++++ b/src/vulkan/mod.rs
+@@ -38,6 +38,7 @@ mod semaphore_list;
+ mod swapchain;
+ 
+ pub use adapter::PhysicalDeviceFeatures;
++pub use device::memory_budget; // Engine V3
+ pub(crate) use pnext_chain::PnextChain;
+ 
+ use alloc::{boxed::Box, ffi::CString, sync::Arc, vec::Vec};

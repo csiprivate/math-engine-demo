@@ -1,0 +1,38 @@
+--- a/src/back/spv/writer.rs
++++ b/src/back/spv/writer.rs
+@@ -4077,6 +4077,10 @@
+         };
+ 
+         self.write_logical_layout(ir_module, info, ep_index, debug_info)?;
++        // Engine V3: compute shaders keep the written order of operations.
++        if pipeline_options.is_some_and(|po| po.shader_stage == crate::ShaderStage::Compute) {
++            self.forbid_contraction();
++        }
+         self.write_physical_layout();
+ 
+         self.physical_layout.in_words(words);
+@@ -4084,6 +4088,24 @@
+         Ok(())
+     }
+ 
++    /// Decorates every floating-point operation with `NoContraction`.
++    ///
++    /// Engine V3: without it a driver may reorder and fuse operations, and NVIDIA
++    /// swaps between two such versions of one pipeline while it runs.
++    fn forbid_contraction(&mut self) {
++        let code = &self.logical_layout.function_definitions;
++        let mut at = 0;
++        while let Some(&head) = code.get(at) {
++            // OpExtInst, OpFNegate, OpFAdd, OpFSub, OpFMul, OpFDiv, OpFRem, OpFMod,
++            // OpVectorTimesScalar to OpDot. All have the result id as second operand.
++            if matches!(head & 0xffff, 12 | 127 | 129 | 131 | 133 | 136 | 140..=148) {
++                Instruction::decorate(code[at + 2], spirv::Decoration::NoContraction, &[])
++                    .to_words(&mut self.logical_layout.annotations);
++            }
++            at += (head >> 16).max(1) as usize;
++        }
++    }
++
+     /// Return the set of capabilities the last module written used.
+     pub const fn get_capabilities_used(&self) -> &crate::FastIndexSet<spirv::Capability> {
+         &self.capabilities_used

@@ -1,0 +1,22 @@
+[package]
+name = "grafik"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+glam.workspace = true
+kern.workspace = true
+log.workspace = true
+png.workspace = true
+pollster.workspace = true
+wgpu.workspace = true
+
+[features]
+# Gerät ohne Grafikkarte, nur für Prüfungen, siehe Geraet::ohne_karte.
+leerlauf = ["wgpu/noop"]

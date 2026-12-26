@@ -1,0 +1,16 @@
+[package]
+name = "szene"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+gelaende.workspace = true
+glam.workspace = true
+grafik.workspace = true
+kern.workspace = true

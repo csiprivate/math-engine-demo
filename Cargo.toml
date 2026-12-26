@@ -1,0 +1,50 @@
+[workspace]
+resolver = "3"
+members = ["demo", "crates/*"]
+exclude = ["third_party"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.dependencies]
+bauteile = { path = "crates/bauteile" }
+gelaende = { path = "crates/gelaende" }
+grafik = { path = "crates/grafik" }
+kern = { path = "crates/kern" }
+landbild = { path = "crates/landbild" }
+licht = { path = "crates/licht" }
+sand = { path = "crates/sand" }
+schwimmkoerper = { path = "crates/schwimmkoerper" }
+spielstand = { path = "crates/spielstand" }
+stoffe = { path = "crates/stoffe" }
+stoffwerte = { path = "crates/stoffwerte" }
+szene = { path = "crates/szene" }
+wasser = { path = "crates/wasser" }
+log = "0.4"
+bytemuck = { version = "1.25.2", features = ["derive", "extern_crate_alloc"] }
+glam = { version = "0.34.4", features = ["bytemuck"] }
+naga = { version = "31.0.1", features = ["wgsl-in"] }
+png = "0.18.1"
+pollster = "1.0.3"
+wgpu = { version = "31.0.1", default-features = false, features = ["std", "wgsl", "vulkan"] }
+winit = "0.30.12"
+
+# Compute shaders keep the written order of float operations, and wgpu reports the
+# memory budget. See third_party/README.md.
+[patch.crates-io]
+naga = { path = "third_party/naga" }
+wgpu-hal = { path = "third_party/wgpu-hal" }
+
+[profile.dev]
+opt-level = 2
+debug = "line-tables-only"
+
+[profile.release]
+debug = false
+strip = true
