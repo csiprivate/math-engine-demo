@@ -6,6 +6,10 @@
 > **Early version, not optimized much yet.** So far it has only been tested on an NVIDIA RTX 5080.
 > Expect it to be demanding and to stutter, especially on slower cards. Optimization is in progress.
 
+[![Watch the trailer on YouTube](docs/trailer.jpg)](https://youtu.be/KNrAzVQ8mno)
+
+**[Watch the trailer on YouTube](https://youtu.be/KNrAzVQ8mno)** (85 seconds)
+
 ![Surf at sunset with a wave running up the beach](docs/beach.jpg)
 
 There is no image file, no 3D model and no sound recording behind these pictures. Sky, clouds,
