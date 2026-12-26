@@ -26,6 +26,17 @@ This repository holds two things:
 The island demo is a 13 MB download, 35 MB unpacked. Everything else is computed on the first start
 and stored on disk, about 900 MB.
 
+### Menus in the island demo
+
+Two menus are worth opening right away:
+
+| Key | Menu |
+| --- | --- |
+| `F3` | **Weather and world.** Presets from clear sky to steady rain, sliders for wind, rain, clouds, visibility, dryness, time of day, speed of the sun and water in the stream. Buttons light a fire where you look, bring the cutter back undamaged or start a new world |
+| `F4` | **The ship.** Sliders for sail area, cloth strength, mast height and thickness, ballast, rudder, draft and hull weight, with ready-made setups. Live values for speed, heel and the load on sail and mast show what your change does |
+
+`F1` lists all other keys. The beach demo below has neither menu.
+
 ## Build the beach demo
 
 You need [Rust](https://rustup.rs) and a graphics card with Vulkan.
