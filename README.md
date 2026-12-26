@@ -1,5 +1,8 @@
 # Math-Engine Demo
 
+**This is a demo copy of my own project.** The full engine is developed separately and is not public.
+This repository shows a part of it.
+
 **No textures. No assets. Just math.**
 
 > [!NOTE]
