@@ -2,6 +2,10 @@
 
 **No textures. No assets. Just math.**
 
+> [!NOTE]
+> **Early version, not optimized much yet.** So far it has only been tested on an NVIDIA RTX 5080.
+> Expect it to be demanding and to stutter, especially on slower cards. Optimization is in progress.
+
 ![Surf at sunset with a wave running up the beach](docs/beach.jpg)
 
 There is no image file, no 3D model and no sound recording behind these pictures. Sky, clouds,
@@ -74,8 +78,8 @@ is. [`GLOSSARY.md`](GLOSSARY.md) has the words you need.
 
 ## Good to know
 
-- Developed and tested on Windows 11 with an NVIDIA RTX 5080. Other cards and Linux are
-  untested.
+- Developed and tested on Windows 11. Other graphics cards than the one named above and Linux
+  are untested.
 - This is a cut-out. Physics, plants, fire, weather, sound, the ship and the game itself are
   not included. Some code here has no caller because its other half stayed behind, and comments
   may point to documents that are not part of this repository.
